@@ -228,8 +228,28 @@ export default createRule<Options, MessageIds>({
     function getPropertyDeprecation(
       type: ts.Type,
       propertyName: string,
+      skipPrimitiveConstituents = false,
     ): { reason: string; type: ts.Type } | undefined {
       for (const constituent of tsutils.unionConstituents(type)) {
+        // Object literals cannot be assigned to primitive union members, so
+        // their built-in properties cannot be the properties being written.
+        if (
+          skipPrimitiveConstituents &&
+          tsutils.isTypeFlagSet(
+            constituent,
+            ts.TypeFlags.StringLike |
+              ts.TypeFlags.NumberLike |
+              ts.TypeFlags.BooleanLike |
+              ts.TypeFlags.BigIntLike |
+              ts.TypeFlags.ESSymbolLike |
+              ts.TypeFlags.Null |
+              ts.TypeFlags.Undefined |
+              ts.TypeFlags.Void,
+          )
+        ) {
+          continue;
+        }
+
         const reason = getJsDocDeprecation(
           constituent.getProperty(propertyName),
         );
@@ -470,7 +490,11 @@ export default createRule<Options, MessageIds>({
         return;
       }
 
-      const deprecation = getPropertyDeprecation(contextualType, propertyName);
+      const deprecation = getPropertyDeprecation(
+        contextualType,
+        propertyName,
+        true,
+      );
       if (!deprecation) {
         return;
       }

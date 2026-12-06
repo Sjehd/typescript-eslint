@@ -775,6 +775,10 @@ interface A {
 }
 const x: A = { ['notDeprecatedField']: 'string' };
     `,
+    `
+declare function f(sel: { anchor: number } | string): void;
+f({ anchor: 1 });
+    `,
     {
       code: `
 interface A {
@@ -809,6 +813,17 @@ new Foo().value;
     `,
   ],
   invalid: [
+    {
+      code: `
+interface DeprecatedOptions {
+  /** @deprecated */
+  anchor: number;
+}
+declare function f(sel: DeprecatedOptions | string): void;
+f({ anchor: 1 });
+      `,
+      errors: [{ messageId: 'deprecated', data: { name: 'anchor' } }],
+    },
     {
       code: `
 interface AProps {
